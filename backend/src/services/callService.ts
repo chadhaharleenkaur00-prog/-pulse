@@ -1,10 +1,8 @@
 import db from "../database/db";
 
-//START CALL
+// START CALL
 export function startCall(callerId: number, listenerId: number) {
-
   const start = db.transaction(() => {
-
     // Check listener
     const listener = db.prepare(`
       SELECT id, name, role
@@ -22,7 +20,8 @@ export function startCall(callerId: number, listenerId: number) {
 
     // Check for an existing active call
     const existingCall = db.prepare(`
-      SELECT id FROM calls
+      SELECT id
+      FROM calls
       WHERE caller_id = ? AND status = 'active'
     `).get(callerId);
 
@@ -53,15 +52,24 @@ export function startCall(callerId: number, listenerId: number) {
 
     // Record transaction
     db.prepare(`
-      INSERT INTO wallet_transactions
-      (wallet_id, amount_paise, transaction_type, description)
+      INSERT INTO wallet_transactions (
+        wallet_id,
+        amount_paise,
+        transaction_type,
+        description
+      )
       VALUES (?, ?, ?, ?)
     `).run(wallet.id, 100, "debit", "First minute call charge");
 
     // Create call
     const result = db.prepare(`
-      INSERT INTO calls
-      (caller_id, listener_id, status, started_at, billed_minutes)
+      INSERT INTO calls (
+        caller_id,
+        listener_id,
+        status,
+        started_at,
+        billed_minutes
+      )
       VALUES (?, ?, ?, ?, ?)
     `).run(
       callerId,
@@ -76,19 +84,16 @@ export function startCall(callerId: number, listenerId: number) {
       listenerName: listener.name,
       status: "active",
       balancePaise: wallet.balance_paise - 100,
-      balanceRupees: (wallet.balance_paise - 100) / 100
+      balanceRupees: (wallet.balance_paise - 100) / 100,
     };
   });
 
   return start();
 }
 
-
 // CALL HEARTBEAT
 export function heartbeatCall(callId: number, callerId: number) {
-
   const heartbeat = db.transaction(() => {
-
     const call = db.prepare(`
       SELECT *
       FROM calls
@@ -116,13 +121,12 @@ export function heartbeatCall(callId: number, callerId: number) {
       )
     );
 
-    // Calculate how many minutes should have been billed
+    // Calculate required billed minutes
     const requiredMinutes = Math.max(
       1,
       Math.ceil(elapsedSeconds / 60)
     );
 
-    // Calculates new minutes to be billed and checks if the caller has enough balance to cover the additional minutes
     const additionalMinutes = requiredMinutes - call.billed_minutes;
 
     const wallet = db.prepare(`
@@ -134,20 +138,22 @@ export function heartbeatCall(callId: number, callerId: number) {
       balance_paise: number;
     };
 
-    // Check whether the caller can afford the next minute
+    // Check whether the caller can afford additional minutes
     if (additionalMinutes > 0) {
-
       const additionalCharge = additionalMinutes * 100;
 
       if (wallet.balance_paise < additionalCharge) {
-
         db.prepare(`
           UPDATE calls
           SET status = 'ended',
               ended_at = ?,
               duration_seconds = ?
           WHERE id = ?
-        `).run(new Date().toISOString(), elapsedSeconds, callId);
+        `).run(
+          new Date().toISOString(),
+          elapsedSeconds,
+          callId
+        );
 
         return {
           callId,
@@ -155,7 +161,7 @@ export function heartbeatCall(callId: number, callerId: number) {
           reason: "Insufficient wallet balance",
           elapsedSeconds,
           balancePaise: wallet.balance_paise,
-          balanceRupees: wallet.balance_paise / 100
+          balanceRupees: wallet.balance_paise / 100,
         };
       }
 
@@ -168,8 +174,12 @@ export function heartbeatCall(callId: number, callerId: number) {
 
       // Record debit transaction
       db.prepare(`
-        INSERT INTO wallet_transactions
-        (wallet_id, amount_paise, transaction_type, description)
+        INSERT INTO wallet_transactions (
+          wallet_id,
+          amount_paise,
+          transaction_type,
+          description
+        )
         VALUES (?, ?, ?, ?)
       `).run(
         wallet.id,
@@ -191,7 +201,9 @@ export function heartbeatCall(callId: number, callerId: number) {
       SELECT balance_paise
       FROM wallets
       WHERE user_id = ?
-    `).get(callerId) as { balance_paise: number };
+    `).get(callerId) as {
+      balance_paise: number;
+    };
 
     return {
       callId,
@@ -199,19 +211,16 @@ export function heartbeatCall(callId: number, callerId: number) {
       elapsedSeconds,
       billedMinutes: requiredMinutes,
       balancePaise: updatedWallet.balance_paise,
-      balanceRupees: updatedWallet.balance_paise / 100
+      balanceRupees: updatedWallet.balance_paise / 100,
     };
   });
 
   return heartbeat();
 }
 
-
 // END CALL
 export function endCall(callId: number, callerId: number) {
-
   const end = db.transaction(() => {
-
     const call = db.prepare(`
       SELECT *
       FROM calls
@@ -243,22 +252,66 @@ export function endCall(callId: number, callerId: number) {
           ended_at = ?,
           duration_seconds = ?
       WHERE id = ?
-    `).run(new Date().toISOString(), elapsedSeconds, callId);
+    `).run(
+      new Date().toISOString(),
+      elapsedSeconds,
+      callId
+    );
 
     const wallet = db.prepare(`
       SELECT balance_paise
       FROM wallets
       WHERE user_id = ?
-    `).get(callerId) as { balance_paise: number };
+    `).get(callerId) as {
+      balance_paise: number;
+    };
 
     return {
       callId,
       status: "ended",
       elapsedSeconds,
       balancePaise: wallet.balance_paise,
-      balanceRupees: wallet.balance_paise / 100
+      balanceRupees: wallet.balance_paise / 100,
     };
   });
 
   return end();
+}
+
+// GET CALL HISTORY
+export function getCallHistory(callerId: number) {
+  const calls = db.prepare(`
+    SELECT
+      calls.id,
+      calls.status,
+      calls.started_at,
+      calls.ended_at,
+      calls.duration_seconds,
+      calls.billed_minutes,
+      users.name AS listener_name
+    FROM calls
+    INNER JOIN users
+      ON calls.listener_id = users.id
+    WHERE calls.caller_id = ?
+    ORDER BY calls.started_at DESC, calls.id DESC
+  `).all(callerId) as {
+    id: number;
+    status: string;
+    started_at: string;
+    ended_at: string | null;
+    duration_seconds: number | null;
+    billed_minutes: number;
+    listener_name: string;
+  }[];
+
+  return calls.map((call) => ({
+    callId: call.id,
+    listenerName: call.listener_name,
+    status: call.status,
+    startedAt: call.started_at,
+    endedAt: call.ended_at,
+    durationSeconds: call.duration_seconds ?? 0,
+    billedMinutes: call.billed_minutes,
+    amountRupees: call.billed_minutes,
+  }));
 }
