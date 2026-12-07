@@ -20,14 +20,15 @@ import {
 import { apiRequest } from "../services/api";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
-  green: "#398568",
-  red: "#C45B5B",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  blue: "#355C4B",
+  green: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 const PAGE_SIZE = 5;
@@ -134,10 +135,17 @@ export default function WalletTab() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Your wallet</Text>
-        <Wallet color={C.blue} size={24} />
-      </View>
+     <View style={styles.brandHeader}>
+        <View style={styles.brandLeft}>
+            <View style={styles.logo}>
+            <AudioLines size={20} color={C.white} />
+            </View>
+            <Text style={styles.brandName}>Pulse</Text>
+        </View>
+        <Wallet color={C.primary} size={23} />
+        </View>
+
+<Text style={styles.title}>Your wallet</Text>
 
       <Text style={styles.subtitle}>
         Connection on your terms, a little balance and endless possibilities.
@@ -165,7 +173,7 @@ export default function WalletTab() {
 
       <TouchableOpacity
         style={[styles.addButton, adding && styles.disabledButton]}
-        onPress={() => topUp(100)}
+        onPress={() => topUp(1)}
         disabled={adding}
       >
         {adding ? (
@@ -173,7 +181,7 @@ export default function WalletTab() {
         ) : (
           <>
             <Plus color="white" size={19} />
-            <Text style={styles.addText}>Add Money</Text>
+            <Text style={styles.addText}>Add ₹1</Text>
           </>
         )}
       </TouchableOpacity>
@@ -181,7 +189,7 @@ export default function WalletTab() {
       <Text style={styles.quickLabel}>QUICK TOP-UP</Text>
 
       <View style={styles.quickRow}>
-        {[100, 200, 500].map((amount) => (
+        {[5, 10, 20].map((amount) => (
           <TouchableOpacity
             key={amount}
             style={styles.quickButton}
@@ -244,7 +252,7 @@ export default function WalletTab() {
                     {isCredit ? (
                       <ArrowDownLeft color={C.green} size={20} />
                     ) : (
-                      <ArrowUpRight color={C.red} size={20} />
+                      <ArrowUpRight color={C.terracotta} size={20} />
                     )}
                   </View>
 
@@ -509,7 +517,7 @@ const styles = StyleSheet.create({
     color: C.green,
   },
   debitAmount: {
-    color: C.red,
+    color: C.terracotta,
   },
   pagination: {
     flexDirection: "row",
@@ -558,4 +566,29 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 28,
   },
+  brandHeader: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  marginTop: 12,
+  marginBottom: 25,
+},
+brandLeft: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 9,
+},
+logo: {
+  width: 36,
+  height: 36,
+  borderRadius: 11,
+  backgroundColor: C.primary,
+  alignItems: "center",
+  justifyContent: "center",
+},
+brandName: {
+  fontFamily: "Bold",
+  fontSize: 21,
+  color: C.text,
+}
 });

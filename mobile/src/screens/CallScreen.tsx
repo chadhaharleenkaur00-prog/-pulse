@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
-import { PhoneOff, AudioLines, ShieldCheck } from "lucide-react-native";
+import { PhoneOff, AudioLines, ShieldCheck, CheckCircle2 } from "lucide-react-native";
 
 import {
   sendHeartbeat,
@@ -15,14 +15,15 @@ import {
 } from "../services/callService";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
-  green: "#398568",
-  red: "#B44D4D",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  blue: "#355C4B",
+  green: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 type Props = {
@@ -37,19 +38,31 @@ export default function CallScreen({
   onCallEnded,
 }: Props) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  useEffect(() => {
-  const timer = setInterval(() => {
-    setElapsedSeconds((current) => current + 1);
-  }, 1000);
-
-  return () => clearInterval(timer);
-}, []);
   const [balance, setBalance] = useState(initialBalance);
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState("");
+  const [callEnded, setCallEnded] = useState(false);
 
   const endedRef = useRef(false);
   const busyRef = useRef(false);
+  const completionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const finishCall = (result: CallResponse) => {
+    if (endedRef.current) return;
+
+    endedRef.current = true;
+
+    setElapsedSeconds(result.elapsedSeconds ?? 0);
+    setBalance(result.balanceRupees ?? 0);
+    setEnding(false);
+    setCallEnded(true);
+    setError("");
+
+    // Keep the success message visible before returning to the previous screen.
+    completionTimerRef.current = setTimeout(() => {
+      onCallEnded(result);
+    }, 2500);
+  };
 
   useEffect(() => {
     const heartbeat = async () => {
@@ -60,13 +73,13 @@ export default function CallScreen({
       try {
         const result = await sendHeartbeat(callId);
 
-        setElapsedSeconds(result.elapsedSeconds ?? 0);
-        setBalance(result.balanceRupees);
-
         if (result.status === "ended") {
-          endedRef.current = true;
-          onCallEnded(result);
+          finishCall(result);
+          return;
         }
+
+        setElapsedSeconds(result.elapsedSeconds ?? 0);
+        setBalance(result.balanceRupees ?? 0);
       } catch (err: any) {
         setError(err.message || "Unable to update call.");
       } finally {
@@ -74,23 +87,27 @@ export default function CallScreen({
       }
     };
 
-    // Fetch the first server update immediately.
     heartbeat();
 
-    const interval = setInterval(heartbeat, 15000);
+    const interval = setInterval(heartbeat, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+
+      if (completionTimerRef.current) {
+        clearTimeout(completionTimerRef.current);
+      }
+    };
   }, [callId, onCallEnded]);
 
   const handleEndCall = async () => {
-    if (endedRef.current || ending) return;
+    if (endedRef.current || ending || busyRef.current) return;
 
     setEnding(true);
 
     try {
       const result = await endCall(callId);
-      endedRef.current = true;
-      onCallEnded(result);
+      finishCall(result);
     } catch (err: any) {
       setError(err.message || "Unable to end call.");
       setEnding(false);
@@ -105,6 +122,45 @@ export default function CallScreen({
       remainingSeconds
     ).padStart(2, "0")}`;
   };
+
+  // Automatic or manual call completion screen.
+  if (callEnded) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.content}>
+          <View style={styles.successIcon}>
+            <CheckCircle2 size={48} color={C.green} />
+          </View>
+
+          <Text style={styles.successTitle}>
+            Call ended successfully
+          </Text>
+
+          <Text style={styles.successSubtitle}>
+            Thank you for spending time with Pulse.
+          </Text>
+
+          <View style={styles.timerCard}>
+            <Text style={styles.label}>CALL DURATION</Text>
+            <Text style={styles.timer}>
+              {formatTime(elapsedSeconds)}
+            </Text>
+
+            <View style={styles.divider} />
+
+            <Text style={styles.label}>REMAINING BALANCE</Text>
+            <Text style={styles.balance}>
+              ₹{balance.toFixed(2)}
+            </Text>
+          </View>
+
+          <Text style={styles.footer}>
+            Returning to your home screen...
+          </Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -251,7 +307,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 55,
     borderRadius: 12,
-    backgroundColor: C.red,
+    backgroundColor: C.terracotta,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
@@ -264,9 +320,32 @@ const styles = StyleSheet.create({
   },
   error: {
     fontFamily: "Medium",
-    color: C.red,
+    color: C.terracotta,
     fontSize: 12,
     marginBottom: 12,
+  },
+  successIcon: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: "#E5ECE5",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 25,
+  },
+  successTitle: {
+    fontFamily: "Bold",
+    fontSize: 23,
+    color: C.text,
+    textAlign: "center",
+    marginBottom: 10,
+  },
+  successSubtitle: {
+    fontFamily: "Medium",
+    fontSize: 13,
+    color: C.muted,
+    textAlign: "center",
+    marginBottom: 35,
   },
   footer: {
     fontFamily: "Regular",

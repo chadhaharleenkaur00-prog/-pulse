@@ -39,7 +39,7 @@ import {
 
 const C = {
   bg: "#F5F3EF",
-  blue: "#2A5C8F",
+  blue: "#355C4B",
   muted: "#858585",
   white: "#FFFFFF",
   border: "#E2DDD6",

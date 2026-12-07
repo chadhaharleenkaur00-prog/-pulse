@@ -3,7 +3,6 @@ import db from "../database/db";
 // START CALL
 export function startCall(callerId: number, listenerId: number) {
   const start = db.transaction(() => {
-    // Check listener
     const listener = db.prepare(`
       SELECT id, name, role
       FROM users
@@ -18,7 +17,6 @@ export function startCall(callerId: number, listenerId: number) {
       throw new Error("Listener not found");
     }
 
-    // Check for an existing active call
     const existingCall = db.prepare(`
       SELECT id
       FROM calls
@@ -29,7 +27,6 @@ export function startCall(callerId: number, listenerId: number) {
       throw new Error("You already have an active call");
     }
 
-    // Get caller wallet
     const wallet = db.prepare(`
       SELECT id, balance_paise
       FROM wallets
@@ -43,14 +40,13 @@ export function startCall(callerId: number, listenerId: number) {
       throw new Error("Insufficient wallet balance");
     }
 
-    // Debit first minute
+    // Charge the first minute upfront.
     db.prepare(`
       UPDATE wallets
       SET balance_paise = balance_paise - 100
       WHERE user_id = ?
     `).run(callerId);
 
-    // Record transaction
     db.prepare(`
       INSERT INTO wallet_transactions (
         wallet_id,
@@ -61,7 +57,6 @@ export function startCall(callerId: number, listenerId: number) {
       VALUES (?, ?, ?, ?)
     `).run(wallet.id, 100, "debit", "First minute call charge");
 
-    // Create call
     const result = db.prepare(`
       INSERT INTO calls (
         caller_id,
@@ -103,31 +98,12 @@ export function heartbeatCall(callId: number, callerId: number) {
       started_at: string;
       status: string;
       billed_minutes: number;
+      duration_seconds: number | null;
     } | undefined;
 
     if (!call) {
       throw new Error("Call not found");
     }
-
-    if (call.status !== "active") {
-      throw new Error("Call has already ended");
-    }
-
-    // Calculate elapsed time using server time
-    const elapsedSeconds = Math.max(
-      0,
-      Math.floor(
-        (Date.now() - new Date(call.started_at).getTime()) / 1000
-      )
-    );
-
-    // Calculate required billed minutes
-    const requiredMinutes = Math.max(
-      1,
-      Math.ceil(elapsedSeconds / 60)
-    );
-
-    const additionalMinutes = requiredMinutes - call.billed_minutes;
 
     const wallet = db.prepare(`
       SELECT id, balance_paise
@@ -136,43 +112,73 @@ export function heartbeatCall(callId: number, callerId: number) {
     `).get(callerId) as {
       id: number;
       balance_paise: number;
-    };
+    } | undefined;
 
-    // Check whether the caller can afford additional minutes
+    if (!wallet) {
+      throw new Error("Wallet not found");
+    }
+
+    // If the call has already ended, return its actual state.
+    if (call.status !== "active") {
+      return {
+        callId,
+        status: "ended",
+        elapsedSeconds: call.duration_seconds ?? 0,
+        balancePaise: wallet.balance_paise,
+        balanceRupees: wallet.balance_paise / 100,
+      };
+    }
+
+    const elapsedSeconds = Math.max(
+      0,
+      Math.floor(
+        (Date.now() - new Date(call.started_at).getTime()) / 1000
+      )
+    );
+
+    // First minute is already paid.
+    // At 60 seconds, the second minute must be paid.
+    const requiredMinutes = Math.floor(elapsedSeconds / 60) + 1;
+
+    const additionalMinutes = requiredMinutes - call.billed_minutes;
+
     if (additionalMinutes > 0) {
       const additionalCharge = additionalMinutes * 100;
 
+      // Wallet cannot pay for the next minute.
       if (wallet.balance_paise < additionalCharge) {
+        const actualDuration = call.billed_minutes * 60;
+
+        const endTime = new Date(
+          new Date(call.started_at).getTime() +
+          actualDuration * 1000
+        ).toISOString();
+
         db.prepare(`
           UPDATE calls
           SET status = 'ended',
               ended_at = ?,
               duration_seconds = ?
-          WHERE id = ?
-        `).run(
-          new Date().toISOString(),
-          elapsedSeconds,
-          callId
-        );
+          WHERE id = ? AND status = 'active'
+        `).run(endTime, actualDuration, callId);
 
         return {
           callId,
           status: "ended",
           reason: "Insufficient wallet balance",
-          elapsedSeconds,
+          elapsedSeconds: actualDuration,
           balancePaise: wallet.balance_paise,
           balanceRupees: wallet.balance_paise / 100,
         };
       }
 
-      // Debit additional minutes
+      // Charge for the next minute.
       db.prepare(`
         UPDATE wallets
         SET balance_paise = balance_paise - ?
         WHERE user_id = ?
       `).run(additionalCharge, callerId);
 
-      // Record debit transaction
       db.prepare(`
         INSERT INTO wallet_transactions (
           wallet_id,
@@ -189,12 +195,12 @@ export function heartbeatCall(callId: number, callerId: number) {
       );
     }
 
-    // Update call details
+    // Update call billing information.
     db.prepare(`
       UPDATE calls
       SET billed_minutes = ?,
           duration_seconds = ?
-      WHERE id = ?
+      WHERE id = ? AND status = 'active'
     `).run(requiredMinutes, elapsedSeconds, callId);
 
     const updatedWallet = db.prepare(`
@@ -251,7 +257,7 @@ export function endCall(callId: number, callerId: number) {
       SET status = 'ended',
           ended_at = ?,
           duration_seconds = ?
-      WHERE id = ?
+      WHERE id = ? AND status = 'active'
     `).run(
       new Date().toISOString(),
       elapsedSeconds,

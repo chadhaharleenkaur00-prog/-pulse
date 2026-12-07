@@ -22,14 +22,15 @@ import {
 import { apiRequest } from "../services/api";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
-  green: "#398568",
-  red: "#B44D4D",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  blue: "#355C4B",
+  green: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 type WalletScreenProps = {
@@ -220,7 +221,7 @@ export default function WalletScreen({
         {/* TOP UP */}
         <TouchableOpacity
           style={styles.addMoneyButton}
-          onPress={() => addMoney(5)}
+          onPress={() => addMoney(1)}
           disabled={topUpLoading}
         >
           {topUpLoading ? (
@@ -228,13 +229,13 @@ export default function WalletScreen({
           ) : (
             <>
               <Plus size={19} color={C.white} />
-              <Text style={styles.addMoneyText}>Add ₹5</Text>
+              <Text style={styles.addMoneyText}>Add ₹1</Text>
             </>
           )}
         </TouchableOpacity>
 
         <View style={styles.quickAmounts}>
-          {[100, 200, 500].map((amount) => (
+          {[5, 10, 20].map((amount) => (
             <TouchableOpacity
               key={amount}
               style={styles.amountButton}
@@ -750,7 +751,7 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: "Medium",
     fontSize: 11,
-    color: C.red,
+    color: C.terracotta,
     marginTop: 10,
   },
   resultCard: {

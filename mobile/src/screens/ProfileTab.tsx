@@ -4,18 +4,21 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
 } from "react-native";
-import { UserRound, Phone, ShieldCheck, LogOut } from "lucide-react-native";
+import { UserRound, Phone, ShieldCheck, LogOut, AudioLines } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  green: "#4A8B68",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  blue: "#355C4B",
+  green: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 type Props = {
@@ -30,7 +33,18 @@ export default function ProfileTab({ phoneNumber, onSignOut }: Props) {
   };
 
   return (
-    <View style={styles.screen}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.brandHeader}>
+        <View style={styles.logo}>
+          <AudioLines size={20} color={C.white} />
+        </View>
+        <Text style={styles.brandName}>Pulse</Text>
+      </View>
+
       <Text style={styles.heading}>Your profile</Text>
       <Text style={styles.subtitle}>A little space that's just yours.</Text>
 
@@ -66,7 +80,7 @@ export default function ProfileTab({ phoneNumber, onSignOut }: Props) {
         <LogOut color="#B44D4D" size={18} />
         <Text style={styles.signOutText}>Sign out</Text>
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -77,8 +91,12 @@ const styles = StyleSheet.create({
     maxWidth: 430,
     alignSelf: "center",
     backgroundColor: C.bg,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: 23,
     paddingTop: 45,
+    paddingBottom: 35,
   },
   heading: {
     fontFamily: "Bold",
@@ -181,5 +199,24 @@ const styles = StyleSheet.create({
     fontFamily: "SemiBold",
     color: "#B44D4D",
     fontSize: 14,
+  },
+  brandHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    marginBottom: 25,
+  },
+  logo: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: C.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandName: {
+    fontFamily: "Bold",
+    fontSize: 21,
+    color: C.text,
   },
 });

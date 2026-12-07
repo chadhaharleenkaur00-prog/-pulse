@@ -8,17 +8,19 @@ import {
   ActivityIndicator,
 } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { ArrowRight, Copy, Check } from "lucide-react-native";
+import { ArrowRight, Copy, Check, AudioLines } from "lucide-react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
-  green: "#398568",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  blue: "#355C4B",
+  green: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 type Props = {
@@ -86,12 +88,22 @@ export default function OtpScreen({
   return (
     <View style={styles.container}>
       <View style={styles.content}>
+
+        
+        <View style={styles.brandRow}>
+        <View style={styles.logo}>
+            <AudioLines size={21} color={C.white} />
+        </View>
         <Text style={styles.brand}>Pulse</Text>
+        </View>
+
+        <Text style={styles.eyebrow}>ALMOST THERE</Text>
 
         <Text style={styles.heading}>Verify your number</Text>
 
         <Text style={styles.description}>
-          Enter the verification code sent to {phoneNumber}.
+          Enter the 6-digit verification code sent to{" "}
+          <Text style={styles.phoneNumber}>{phoneNumber}</Text>.
         </Text>
 
         <View style={styles.card}>
@@ -120,8 +132,9 @@ export default function OtpScreen({
                 {copied ? (
                   <Check size={17} color={C.green} />
                 ) : (
-                  <Copy size={17} color={C.blue} />
+                  <Copy size={17} color={C.primary} />
                 )}
+
                 <Text style={styles.copyText}>
                   {copied ? "Copied" : "Copy"}
                 </Text>
@@ -132,9 +145,10 @@ export default function OtpScreen({
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, loading && styles.disabledButton]}
             onPress={verifyOTP}
             disabled={loading}
+            activeOpacity={0.85}
           >
             {loading ? (
               <ActivityIndicator color={C.white} />
@@ -167,11 +181,35 @@ const styles = StyleSheet.create({
     maxWidth: 430,
     alignSelf: "center",
   },
-  brand: {
+ brandRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "flex-start",
+  gap: 10,
+  marginBottom: 40,
+},
+
+logo: {
+  width: 40,
+  height: 40,
+  borderRadius: 12,
+  backgroundColor: C.primary,
+  alignItems: "center",
+  justifyContent: "center",
+},
+
+brand: {
+  fontFamily: "Bold",
+  fontSize: 25,
+  color: C.text,
+  marginBottom: 0,
+},
+  eyebrow: {
     fontFamily: "Bold",
-    fontSize: 25,
-    color: C.text,
-    marginBottom: 45,
+    fontSize: 10,
+    color: C.terracotta,
+    letterSpacing: 1.7,
+    marginBottom: 12,
   },
   heading: {
     fontFamily: "Bold",
@@ -185,6 +223,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: C.muted,
     marginBottom: 28,
+  },
+  phoneNumber: {
+    fontFamily: "SemiBold",
+    color: C.text,
   },
   card: {
     backgroundColor: C.white,
@@ -215,7 +257,7 @@ const styles = StyleSheet.create({
     outlineStyle: "none",
   } as any,
   devOtpBox: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: "#F0EEE6",
     borderRadius: 10,
     padding: 13,
     flexDirection: "row",
@@ -233,7 +275,7 @@ const styles = StyleSheet.create({
     fontFamily: "Bold",
     fontSize: 20,
     letterSpacing: 3,
-    color: C.blue,
+    color: C.primary,
   },
   copyButton: {
     flexDirection: "row",
@@ -244,16 +286,19 @@ const styles = StyleSheet.create({
   copyText: {
     fontFamily: "SemiBold",
     fontSize: 11,
-    color: C.blue,
+    color: C.primary,
   },
   button: {
     height: 54,
-    backgroundColor: C.blue,
+    backgroundColor: C.primary,
     borderRadius: 11,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
+  },
+  disabledButton: {
+    opacity: 0.7,
   },
   buttonText: {
     fontFamily: "SemiBold",
@@ -273,6 +318,7 @@ const styles = StyleSheet.create({
   backText: {
     fontFamily: "SemiBold",
     fontSize: 11,
-    color: C.blue,
+    color: C.primary,
   },
+
 });

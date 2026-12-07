@@ -10,12 +10,13 @@ import {
 import { AudioLines, ArrowRight } from "lucide-react-native";
 
 const C = {
-  bg: "#F5F3EF",
-  blue: "#2A5C8F",
-  text: "#20252B",
-  muted: "#858585",
-  white: "#FFFFFF",
-  border: "#E2DDD6",
+  bg: "#F6F3EC",
+  primary: "#355C4B",
+  text: "#292B26",
+  muted: "#85857D",
+  white: "#FFFEFA",
+  border: "#E6DFD3",
+  terracotta: "#C47C60",
 };
 
 type Props = {
@@ -81,8 +82,9 @@ export default function LoginScreen({ onOtpRequested }: Props) {
 
         <View style={styles.card}>
           <Text style={styles.cardHeading}>Let's get you started</Text>
+
           <Text style={styles.cardDescription}>
-            Enter your phone number to continue.
+            Enter your phone number to receive a verification code.
           </Text>
 
           <Text style={styles.label}>PHONE NUMBER</Text>
@@ -90,6 +92,7 @@ export default function LoginScreen({ onOtpRequested }: Props) {
           <View style={styles.phoneInput}>
             <Text style={styles.countryCode}>+91</Text>
             <View style={styles.divider} />
+
             <TextInput
               style={styles.input}
               value={phone}
@@ -106,15 +109,16 @@ export default function LoginScreen({ onOtpRequested }: Props) {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           <TouchableOpacity
-            style={styles.button}
+            style={[styles.button, loading && styles.disabledButton]}
             onPress={requestOTP}
             disabled={loading}
+            activeOpacity={0.85}
           >
             {loading ? (
               <ActivityIndicator color={C.white} />
             ) : (
               <>
-                <Text style={styles.buttonText}>Continue</Text>
+                <Text style={styles.buttonText}>Send OTP</Text>
                 <ArrowRight color={C.white} size={19} />
               </>
             )}
@@ -145,13 +149,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    marginTop: 35,
     marginBottom: 45,
   },
   logo: {
     width: 43,
     height: 43,
     borderRadius: 13,
-    backgroundColor: C.blue,
+    backgroundColor: C.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -163,7 +168,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: "Bold",
     fontSize: 10,
-    color: C.blue,
+    color: C.terracotta,
     letterSpacing: 1.7,
     marginBottom: 13,
   },
@@ -197,6 +202,7 @@ const styles = StyleSheet.create({
   cardDescription: {
     fontFamily: "Regular",
     fontSize: 13,
+    lineHeight: 20,
     color: C.muted,
     marginBottom: 25,
   },
@@ -216,6 +222,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 14,
     marginBottom: 20,
+    backgroundColor: C.white,
   },
   countryCode: {
     fontFamily: "SemiBold",
@@ -236,12 +243,15 @@ const styles = StyleSheet.create({
   } as any,
   button: {
     height: 54,
-    backgroundColor: C.blue,
+    backgroundColor: C.primary,
     borderRadius: 11,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
+  },
+  disabledButton: {
+    opacity: 0.7,
   },
   buttonText: {
     fontFamily: "SemiBold",
